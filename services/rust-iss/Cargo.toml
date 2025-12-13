@@ -4,7 +4,15 @@ name = "rust_iss"
 version = "0.1.0"
 edition = "2021"
 
+[[bin]]
+name = "api"
+path = "src/bin/api.rs"
+
+
+
 [dependencies]
+redis = { version = "0.28", features = ["tokio-comp"] }
+validator = { version = "0.18", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
 axum = "0.7"
 serde = { version = "1", features = ["derive"] }
@@ -14,7 +22,7 @@ sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "postgres", "uuid"
 dotenvy = "0.15"
 thiserror = "1"
 tracing = "0.1"
+governor = "0.6" 
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 chrono = { version = "0.4", features = ["serde"] }
 anyhow = "1"
-
