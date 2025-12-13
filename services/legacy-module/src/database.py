@@ -33,10 +33,8 @@ class DatabaseManager:
             conn = self._get_connection()
             cursor = conn.cursor()
             
-            # Просто проверяем что таблица существует и имеет правильную структуру
             cursor.execute("SELECT COUNT(*) FROM telemetry_legacy LIMIT 1")
             
-            # Проверяем наличие всех нужных колонок
             cursor.execute("""
                 SELECT column_name 
                 FROM information_schema.columns 
@@ -69,42 +67,33 @@ class DatabaseManager:
         Вставляет данные из DataFrame в БД
         """
         try:
-             # ДОБАВЬ ЭТО ПЕРВОЙ СТРОКОЙ В try:
             logger.info("=== НАЧАЛО insert_data ===")
             logger.info(f"Размер DataFrame: {len(df)} строк")
 
             conn = self._get_connection()
             cursor = conn.cursor()
             
-            # 1. Копируем DataFrame
             df_copy = df.copy()
-            
-            # 2. ЛОГИРУЕМ ТИПЫ ДАННЫХ ДЛЯ ОТЛАДКИ
             logger.info(f"Типы данных в df до обработки:")
             for col in df_copy.columns:
                 logger.info(f"  {col}: {df_copy[col].dtype}, пример: {df_copy[col].iloc[0] if len(df_copy) > 0 else 'N/A'}")
             
-            # 3. Переименовываем temperature → temp
             if 'temperature' in df_copy.columns:
                 df_copy['temp'] = df_copy['temperature']
                 df_copy = df_copy.drop(columns=['temperature'])
             
-            # 4. Добавляем source_file
             df_copy['source_file'] = source_file
             
-            # 5. ПРЕОБРАЗУЕМ ВСЕ datetime64 в Python datetime
             for col in df_copy.columns:
                 if pd.api.types.is_datetime64_any_dtype(df_copy[col]):
                     logger.info(f"Преобразуем {col} из {df_copy[col].dtype} в Python datetime")
                     df_copy[col] = df_copy[col].dt.to_pydatetime()
             
-            # 6. ЛОГИРУЕМ ТИПЫ ПОСЛЕ ОБРАБОТКИ
             logger.info(f"Типы данных после обработки:")
             for col in df_copy.columns:
                 sample = df_copy[col].iloc[0] if len(df_copy) > 0 else 'N/A'
                 logger.info(f"  {col}: тип {type(sample)}, значение: {sample}")
             
-            # 7. Подготавливаем данные в правильном порядке
             columns_order = [
                 'timestamp', 'is_active', 'is_calibrated', 'voltage',
                 'temp', 'pressure', 'humidity', 'sensor_id',
@@ -112,7 +101,6 @@ class DatabaseManager:
                 'timestamp_str', 'record_id', 'source_file'
             ]
             
-            # Создаём DataFrame в правильном порядке
             insert_df = pd.DataFrame()
             for col in columns_order:
                 if col in df_copy.columns:
@@ -120,15 +108,11 @@ class DatabaseManager:
                 else:
                     insert_df[col] = None
             
-            # 8. Заменяем NaN на NULL
             insert_df = insert_df.where(pd.notnull(insert_df), None)
             
-            # 9. Преобразуем в список кортежей
-            # Преобразуем DataFrame в список списков, затем в список кортежей
             data_list = insert_df.values.tolist()
             data_tuples = [tuple(row) for row in data_list]
             
-            # 10. Вставляем данные
             insert_query = """
                 INSERT INTO telemetry_legacy 
                 (timestamp, is_active, is_calibrated, voltage, temp, 

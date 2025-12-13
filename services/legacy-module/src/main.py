@@ -53,24 +53,17 @@ class LegacyModule:
         try:
             logger.info("Запуск цикла генерации данных...")
             
-            # 1. Генерируем DataFrame
             df = self.generator.generate_dataframe()
             
-            # 2. Сохраняем в CSV
             csv_path = self.generator.save_csv(df)
             
-            # 3. Экспортируем в XLSX
             xlsx_path = self.exporter.export_to_xlsx(csv_path)
             
-            # 4. ЗАГРУЖАЕМ В PostgreSQL ИСПОЛЬЗУЯ ОРИГИНАЛЬНЫЙ df
-            # НЕ читаем из CSV, используем сгенерированный!
             inserted_count = self.db.insert_data(df, csv_path)  # ← используем df, а не чтение из CSV
             
-            # 5. Получаем статистику (если нужно)
             stats = self.db.get_stats()
             logger.info(f"Статистика: {stats}")
             
-            # 6. Очищаем старые файлы
             if datetime.now().hour == 0:
                 self.generator.cleanup_old_files()
             
@@ -91,22 +84,22 @@ class LegacyModule:
         ============================================
         """)
         
-        # Валидируем конфигурацию
+        #Валидируем конфигурацию
         try:
             config.validate()
         except ValueError as e:
             logger.error(f"Ошибка конфигурации: {e}")
             sys.exit(1)
         
-        # Настраиваем расписание
+        #Настраиваем расписание
         schedule.every(config.generation_period_sec).seconds.do(
             self.run_generation_cycle
         )
         
-        # Выполняем первый цикл сразу
+        #Выполняем первый цикл сразу
         self.run_generation_cycle()
         
-        # Основной цикл
+        #Основной цикл
         while self.running:
             try:
                 schedule.run_pending()
@@ -116,7 +109,7 @@ class LegacyModule:
                 self.running = False
             except Exception as e:
                 logger.error(f"Ошибка в основном цикле: {e}")
-                time.sleep(10)  # Пауза при ошибке
+                time.sleep(10)
         
         logger.info("Legacy Module остановлен")
         self.db.close()

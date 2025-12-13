@@ -47,27 +47,27 @@ class XLSXExporter:
             Путь к созданному XLSX файлу
         """
         try:
-            # Загружаем данные из CSV
+            #Загружаем данные из CSV
             df = pd.read_csv(csv_path, encoding='utf-8-sig')
             
-            # Определяем путь для XLSX
+            #Определяем путь для XLSX
             if not output_path:
                 output_path = csv_path.replace('.csv', '.xlsx')
             
-            # Создаём новый workbook
+            #Создаём новый workbook
             wb = Workbook()
             ws = wb.active
             ws.title = "Telemetry Data"
             
-            # Записываем заголовок с датой и временем
+            #Записываем заголовок с датой и временем
             ws.append(["Экспорт телеметрии", f"Сгенерировано: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"])
-            ws.append([])  # Пустая строка
+            ws.append([])
             
-            # Записываем заголовки столбцов
+            #Записываем заголовки столбцов
             headers = list(df.columns)
             ws.append(headers)
             
-            # Применяем стили к заголовкам
+            #Применяем стили к заголовкам
             for col_idx, header in enumerate(headers, 1):
                 cell = ws.cell(row=3, column=col_idx)
                 cell.font = self.default_styles['header_font']
@@ -75,13 +75,13 @@ class XLSXExporter:
                 cell.alignment = self.default_styles['header_alignment']
                 cell.border = self.default_styles['border']
             
-            # Записываем данные
+            #Записываем данные
             for row_idx, row in df.iterrows():
                 excel_row = []
                 for col_idx, value in enumerate(row):
                     cell_value = value
                     
-                    # Преобразуем типы данных
+                    #Преобразуем типы данных
                     if pd.isna(value):
                         cell_value = ''
                     elif isinstance(value, str) and value in ['ИСТИНА', 'ЛОЖЬ']:
@@ -93,31 +93,31 @@ class XLSXExporter:
                 
                 ws.append(excel_row)
                 
-                # Применяем форматирование к строке
+                #Применяем форматирование к строке
                 for col_idx, value in enumerate(row, 1):
                     cell = ws.cell(row=row_idx + 4, column=col_idx)
                     cell.border = self.default_styles['border']
                     
-                    # Форматирование логических значений
+                    #Форматирование логических значений
                     if isinstance(value, str) and value == 'ИСТИНА':
                         cell.fill = self.default_styles['boolean_true_fill']
                     elif isinstance(value, str) and value == 'ЛОЖЬ':
                         cell.fill = self.default_styles['boolean_false_fill']
                     
-                    # Форматирование дат
+                    #Форматирование дат
                     if headers[col_idx - 1] == 'timestamp_str' and value:
                         cell.number_format = self.default_styles['date_format']
                     
-                    # Форматирование чисел
+                    #Форматирование чисел
                     if headers[col_idx - 1] in ['voltage', 'temperature', 'pressure', 'humidity']:
                         cell.number_format = self.default_styles['number_format']
             
-            # Настраиваем ширину столбцов
+            #Настраиваем ширину столбцов
             for col_idx, column in enumerate(df.columns, 1):
                 max_length = 0
                 column_letter = get_column_letter(col_idx)
                 
-                # Находим максимальную длину в столбце
+                #Находим максимальную длину в столбце
                 for cell in ws[column_letter]:
                     try:
                         if len(str(cell.value)) > max_length:
@@ -125,11 +125,11 @@ class XLSXExporter:
                     except:
                         pass
                 
-                # Устанавливаем ширину с запасом
+                #Устанавливаем ширину с запасом
                 adjusted_width = min(max_length + 2, 50)
                 ws.column_dimensions[column_letter].width = adjusted_width
             
-            # Добавляем сводку
+            #Добавляем сводку
             summary_row = len(df) + 6
             ws.append([])
             ws.append(["Сводка", ""])
@@ -139,7 +139,7 @@ class XLSXExporter:
             ws.append(["Средняя температура:", df['temperature'].mean().round(2)])
             ws.append(["Активных датчиков:", (df['is_active'] == 'ИСТИНА').sum()])
             
-            # Сохраняем файл
+            #Сохраняем файл
             wb.save(output_path)
             
             logger.info(f"Экспортировано в XLSX: {output_path}")

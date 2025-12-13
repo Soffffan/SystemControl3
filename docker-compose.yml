@@ -5,6 +5,7 @@ volumes:
   pgdata:
   appdata:
   csvdata:
+  redisdata:
 
 services:
   db:
@@ -33,6 +34,7 @@ services:
     container_name: rust_iss
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgres://monouser:monopass@db:5432/monolith}
+      REDIS_URL: redis://redis:6379
       NASA_API_URL: ${NASA_API_URL:-}
       NASA_API_KEY: ${NASA_API_KEY:-}
       FETCH_EVERY_SECONDS: ${FETCH_EVERY_SECONDS:-600}
@@ -40,6 +42,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_started
     networks:
       - backend
     ports:
@@ -54,8 +58,8 @@ services:
       JWST_API_KEY: baa96cdf-4a82-45f1-b986-d10a96826442
       JWST_EMAIL: burnfeniks@yandex.ru
       JWST_PROGRAM_ID: "2734"
-      ASTRO_APP_ID: "745a5e07-70ae-49fc-8014-6a509551f829"
-      ASTRO_APP_SECRET: "fe85a6503e3dd694a5d888effb336aefbbb5f54f348a134bd84126de5f69f536c5f05e75a55d395f41ae789b037bed48b7a505a690637acbf2108f5aefe3d934e0ab7b23bf469552d5eb6fc428f8ea981b02323cf3f6ec996ad7b6eab8312f786fd8c25eafc22cea532030c8dc3749c4"
+      ASTRO_APP_ID: "8e736306-938f-468b-8862-8dd642ce2d09"
+      ASTRO_APP_SECRET: "941e0f1b715511d14dc0ee697f2d82a592786b545f92f9c39f57fc9b39ea561524747b8be6a54ad82fda3884cb9b11c0678c4c642ad39199e9f8f80e8da303f8f61c7089ab575b0238b594c50b0e31af58a93737477d25b8b4042f3ad7bc888d478b33c92875cfe49905fcd86129787d"
       APP_ENV: local
       APP_DEBUG: "true"
       APP_URL: http://localhost:8080
@@ -109,3 +113,17 @@ services:
     networks:
       - backend
     restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis_cache
+    networks:
+      - backend
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru --save 900 1 --save 300 10
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
